@@ -31,7 +31,7 @@ Desktop-first, offline-capable Restaurant Management System for **SEA.FIRE.SALT.
 
 > Disable `SEED_DEV_ACCOUNTS=false` and rotate credentials before production deployment.
 
-## Development & Verification Scripts (`HMS/`)
+## Development & Verification Scripts (`RMS/`)
 - `npm run dev:server` — Start Fastify API + WebSocket server (`:4000`)
 - `npm run dev:desktop` — Start Vite renderer dev server (`:5173`)
 - `npm run build` — Build Fastify backend + React frontend + Electron main/preload bundles
