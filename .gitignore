@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+out/
+release/
+*.tsbuildinfo
+.env
+.env.local
+backups/
+*.dump
+*.sql
+*.log
+.DS_Store
+Thumbs.db
+
