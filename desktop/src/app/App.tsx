@@ -54,6 +54,8 @@ function PermissionRoute({
 
 function AuthenticatedApp() {
   const token = useRmsStore((s) => s.token);
+  const serverUrl = useRmsStore((s) => s.serverUrl);
+  const terminalCode = useRmsStore((s) => s.terminalCode);
 
   useEffect(() => {
     if (token) {
@@ -62,7 +64,7 @@ function AuthenticatedApp() {
     }
     realtimeClient.stop();
     return undefined;
-  }, [token]);
+  }, [token, serverUrl, terminalCode]);
 
   return (
     <HashRouter>

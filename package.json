@@ -15,6 +15,7 @@
     "stop:prod": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stop-rms-server.ps1",
     "service:install": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-autostart.ps1",
     "service:uninstall": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/uninstall-autostart.ps1",
+    "dist:exe": "npm run build && node scripts/prepare-electron-resources.mjs && npm run dist:win --workspace=desktop",
     "build": "npm run build --workspace=@sfs-rms/shared && npm run build --workspace=server && npm run build --workspace=desktop",
     "typecheck": "npm run build --workspace=@sfs-rms/shared && npm run typecheck --workspace=@sfs-rms/shared && npm run typecheck --workspace=server && npm run typecheck --workspace=desktop",
     "db:generate": "npm run db:generate --workspace=server",

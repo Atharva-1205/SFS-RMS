@@ -2,13 +2,74 @@
   "name": "sfs-rms-desktop",
   "version": "1.0.0",
   "private": true,
+  "productName": "SEA.FIRE.SALT. RMS",
+  "description": "SEA.FIRE.SALT. Restaurant Management System",
+  "author": "SEA.FIRE.SALT.",
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && tsc -p tsconfig.electron.json",
+    "build": "vite build && tsc -p tsconfig.electron.json && node -e \"import('node:fs').then(fs=>fs.writeFileSync('dist-electron/package.json', JSON.stringify({type:'commonjs'},null,2)))\"",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.electron.json",
-    "electron:start": "electron ."
+    "electron:start": "electron .",
+    "dist:win": "electron-builder --win --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.seafiresalt.rms",
+    "productName": "SEA.FIRE.SALT. RMS",
+    "electronVersion": "35.7.5",
+    "electronDist": "../node_modules/electron/dist",
+    "asar": true,
+    "npmRebuild": false,
+    "directories": {
+      "output": "../release",
+      "buildResources": "build-resources"
+    },
+    "files": [
+      "package.json",
+      "dist/**/*",
+      "dist-electron/**/*",
+      "public/**/*",
+      "!node_modules"
+    ],
+    "extraResources": [
+      {
+        "from": "build-resources/server",
+        "to": "server"
+      },
+      {
+        "from": "build-resources/frontend",
+        "to": "frontend"
+      }
+    ],
+    "win": {
+      "icon": "build-resources/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "SEA.FIRE.SALT.-RMS-Setup-${version}.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "SEA.FIRE.SALT.-RMS-Portable-${version}.exe"
+    }
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.6",
@@ -36,6 +97,7 @@
     "@vitejs/plugin-react": "^4.4.1",
     "autoprefixer": "^10.4.21",
     "electron": "^35.1.5",
+    "electron-builder": "^26.18.0",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.8.2",

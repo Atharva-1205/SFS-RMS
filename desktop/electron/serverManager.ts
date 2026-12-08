@@ -1,3 +1,4 @@
+import { app } from 'electron';
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,12 +17,38 @@ export class LocalServerManager {
   private logs: string[] = [];
   private readonly port = 4000;
 
+  private getServerRoot(): string {
+    return app.isPackaged
+      ? path.join(process.resourcesPath, 'server')
+      : path.resolve(__dirname, '../../server');
+  }
+
+  private getRuntimeDataDir(): string {
+    return app.isPackaged
+      ? app.getPath('userData')
+      : path.resolve(__dirname, '../../server');
+  }
+
   private getPidFilePath(): string {
-    return path.resolve(__dirname, '../../server/logs/server.pid');
+    return path.join(this.getRuntimeDataDir(), 'logs', 'server.pid');
   }
 
   private getLogFilePath(): string {
-    return path.resolve(__dirname, '../../server/logs/server.log');
+    return path.join(this.getRuntimeDataDir(), 'logs', 'server.log');
+  }
+
+  private findEnvFilePath(serverRoot: string): string | undefined {
+    const candidates = app.isPackaged
+      ? [
+          path.join(path.dirname(process.execPath), '.env'),
+          path.join(app.getPath('userData'), '.env'),
+          path.join(serverRoot, '.env'),
+        ]
+      : [
+          path.resolve(serverRoot, '.env'),
+          path.resolve(serverRoot, '../.env'),
+        ];
+    return candidates.find((p) => fs.existsSync(p));
   }
 
   private pushLog(line: string) {
@@ -50,7 +77,7 @@ export class LocalServerManager {
       return this.getStatus(true);
     }
 
-    const serverRoot = path.resolve(__dirname, '../../server');
+    const serverRoot = this.getServerRoot();
     const distEntry = path.join(serverRoot, 'dist/index.js');
 
     if (!fs.existsSync(distEntry)) {
@@ -65,13 +92,29 @@ export class LocalServerManager {
     }
 
     this.lastError = null;
-    const logDir = path.dirname(this.getLogFilePath());
+    const logPath = this.getLogFilePath();
+    const logDir = path.dirname(logPath);
     fs.mkdirSync(logDir, { recursive: true });
-    const outFd = fs.openSync(this.getLogFilePath(), 'a');
+    const outFd = fs.openSync(logPath, 'a');
+
+    const envFilePath = this.findEnvFilePath(serverRoot);
+    const childEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      NODE_ENV: 'production',
+      ELECTRON_RUN_AS_NODE: '1',
+      ...(envFilePath ? { SFS_ENV_PATH: envFilePath } : {}),
+      ...(app.isPackaged
+        ? {
+            SFS_FRONTEND_DIST_DIR: path.join(process.resourcesPath, 'frontend'),
+            SFS_UPLOAD_DIR: path.join(this.getRuntimeDataDir(), 'uploads', 'menu'),
+            BACKUP_DIR: path.join(this.getRuntimeDataDir(), 'backups'),
+          }
+        : {}),
+    };
 
     this.child = spawn(process.execPath, [distEntry], {
       cwd: serverRoot,
-      env: { ...process.env, NODE_ENV: 'production', ELECTRON_RUN_AS_NODE: '1' },
+      env: childEnv,
       detached: true,
       windowsHide: true,
       stdio: ['ignore', outFd, outFd],
@@ -93,7 +136,6 @@ export class LocalServerManager {
       // Ignore fd close errors
     }
 
-    // Wait briefly so renderer immediately sees server healthy on startup
     for (let i = 0; i < 10; i++) {
       await new Promise((r) => setTimeout(r, 250));
       if (await this.isHealthReachable()) {
@@ -149,4 +191,3 @@ export class LocalServerManager {
     };
   }
 }
-

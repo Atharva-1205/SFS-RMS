@@ -42,7 +42,7 @@ export async function buildApp() {
   await app.register(cors, {
     origin: (origin, cb) => {
       // Allow Electron local file/app schemes, localhost dev, and private LAN origins
-      if (!origin || origin === 'null' || configuredOrigins.includes(origin)) {
+      if (!origin || origin === 'null' || /^(file|app):\/\//i.test(origin) || configuredOrigins.includes(origin)) {
         return cb(null, true);
       }
       if (/^http:\/\/(127\.0\.0\.1|localhost|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/.test(origin)) {

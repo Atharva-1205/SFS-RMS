@@ -11,7 +11,10 @@ import { recordAuditLog } from '../audit/audit.service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const MENU_UPLOAD_DIR = path.resolve(__dirname, '../../../uploads/menu');
+const BUNDLED_UPLOAD_DIR = path.resolve(__dirname, '../../../uploads/menu');
+const MENU_UPLOAD_DIR = process.env.SFS_UPLOAD_DIR
+  ? path.resolve(process.env.SFS_UPLOAD_DIR)
+  : BUNDLED_UPLOAD_DIR;
 const SAFE_MEDIA_FILENAME = /^[a-zA-Z0-9._-]+$/;
 
 const MIME_EXT_MAP: Record<'image/jpeg' | 'image/png' | 'image/webp', { ext: string; mime: string }> = {
@@ -127,16 +130,22 @@ export async function readMenuMediaFile(fileName: string) {
   if (!SAFE_MEDIA_FILENAME.test(fileName)) {
     throw new NotFoundError('Media file not found');
   }
-  const fullPath = path.join(MENU_UPLOAD_DIR, fileName);
-  const resolved = path.resolve(fullPath);
-  if (!resolved.startsWith(MENU_UPLOAD_DIR)) {
-    throw new NotFoundError('Media file not found');
+
+  let data: Buffer | null = null;
+  for (const dir of [MENU_UPLOAD_DIR, BUNDLED_UPLOAD_DIR]) {
+    const resolved = path.resolve(path.join(dir, fileName));
+    if (!resolved.startsWith(dir + path.sep) && resolved !== dir) {
+      continue;
+    }
+    try {
+      data = await fs.readFile(resolved);
+      break;
+    } catch {
+      // Try next media root
+    }
   }
 
-  let data: Buffer;
-  try {
-    data = await fs.readFile(resolved);
-  } catch {
+  if (!data) {
     throw new NotFoundError('Media file not found');
   }
 

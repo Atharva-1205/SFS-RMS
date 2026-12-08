@@ -7,14 +7,14 @@ Desktop-first, offline-capable Restaurant Management System for **SEA.FIRE.SALT.
 - **Mode B (LAN Multi-Terminal)**: Secondary Cashier, Manager, Kitchen (KDS), and Waiter terminals connect over local Wi-Fi/Ethernet (`http://<HOST-LAN-IP>:4000`) to the single authoritative server and PostgreSQL database, receiving live WebSocket updates.
 
 ## Initial Database Setup (PostgreSQL 18 on localhost:5432)
-1. Edit `HMS/.env` and set your PostgreSQL 18 credentials and database name (e.g., `HMS` or `seafiresalt_rms`) in `DATABASE_URL` (plus a strong 32+ char `SESSION_PEPPER`):
+1. Edit `RMS/.env` and set your PostgreSQL 18 credentials and database name (e.g., `RMS` or `seafiresalt_rms`) in `DATABASE_URL` (plus a strong 32+ char `SESSION_PEPPER`):
    ```env
-   DATABASE_URL="postgresql://postgres:<YOUR_PASSWORD>@localhost:5432/HMS?schema=public"
+   DATABASE_URL="postgresql://postgres:<YOUR_PASSWORD>@localhost:5432/RMS?schema=public"
    ```
 2. Create the database if not already created, apply migrations, and run the master seeder:
    ```powershell
-   psql -h 127.0.0.1 -p 5432 -U postgres -c "CREATE DATABASE \"HMS\";"
-   cd HMS
+   psql -h 127.0.0.1 -p 5432 -U postgres -c "CREATE DATABASE \"RMS\";"
+   cd RMS
    npm run db:generate
    npm run db:migrate
    npm run db:seed

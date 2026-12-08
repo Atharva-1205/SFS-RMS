@@ -6,7 +6,9 @@ import { env } from '../../config/env.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DESKTOP_DIST_DIR = path.resolve(__dirname, '../../../../desktop/dist');
+const DESKTOP_DIST_DIR = process.env.SFS_FRONTEND_DIST_DIR
+  ? path.resolve(process.env.SFS_FRONTEND_DIST_DIR)
+  : path.resolve(__dirname, '../../../../desktop/dist');
 
 const MIME_BY_EXT: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',

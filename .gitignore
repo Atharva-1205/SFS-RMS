@@ -1,8 +1,10 @@
 node_modules/
 dist/
 build/
+build-resources/
 out/
 release/
+logs/
 *.tsbuildinfo
 .env
 .env.local

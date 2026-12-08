@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.LocalServerManager = void 0;
+const electron_1 = require("electron");
 const node_child_process_1 = require("node:child_process");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
@@ -12,11 +13,34 @@ class LocalServerManager {
     lastError = null;
     logs = [];
     port = 4000;
+    getServerRoot() {
+        return electron_1.app.isPackaged
+            ? node_path_1.default.join(process.resourcesPath, 'server')
+            : node_path_1.default.resolve(__dirname, '../../server');
+    }
+    getRuntimeDataDir() {
+        return electron_1.app.isPackaged
+            ? electron_1.app.getPath('userData')
+            : node_path_1.default.resolve(__dirname, '../../server');
+    }
     getPidFilePath() {
-        return node_path_1.default.resolve(__dirname, '../../server/logs/server.pid');
+        return node_path_1.default.join(this.getRuntimeDataDir(), 'logs', 'server.pid');
     }
     getLogFilePath() {
-        return node_path_1.default.resolve(__dirname, '../../server/logs/server.log');
+        return node_path_1.default.join(this.getRuntimeDataDir(), 'logs', 'server.log');
+    }
+    findEnvFilePath(serverRoot) {
+        const candidates = electron_1.app.isPackaged
+            ? [
+                node_path_1.default.join(node_path_1.default.dirname(process.execPath), '.env'),
+                node_path_1.default.join(electron_1.app.getPath('userData'), '.env'),
+                node_path_1.default.join(serverRoot, '.env'),
+            ]
+            : [
+                node_path_1.default.resolve(serverRoot, '.env'),
+                node_path_1.default.resolve(serverRoot, '../.env'),
+            ];
+        return candidates.find((p) => node_fs_1.default.existsSync(p));
     }
     pushLog(line) {
         const cleaned = line.trim();
@@ -43,7 +67,7 @@ class LocalServerManager {
         if (await this.isHealthReachable()) {
             return this.getStatus(true);
         }
-        const serverRoot = node_path_1.default.resolve(__dirname, '../../server');
+        const serverRoot = this.getServerRoot();
         const distEntry = node_path_1.default.join(serverRoot, 'dist/index.js');
         if (!node_fs_1.default.existsSync(distEntry)) {
             this.lastError =
@@ -55,12 +79,27 @@ class LocalServerManager {
             return this.getStatus(ok);
         }
         this.lastError = null;
-        const logDir = node_path_1.default.dirname(this.getLogFilePath());
+        const logPath = this.getLogFilePath();
+        const logDir = node_path_1.default.dirname(logPath);
         node_fs_1.default.mkdirSync(logDir, { recursive: true });
-        const outFd = node_fs_1.default.openSync(this.getLogFilePath(), 'a');
+        const outFd = node_fs_1.default.openSync(logPath, 'a');
+        const envFilePath = this.findEnvFilePath(serverRoot);
+        const childEnv = {
+            ...process.env,
+            NODE_ENV: 'production',
+            ELECTRON_RUN_AS_NODE: '1',
+            ...(envFilePath ? { SFS_ENV_PATH: envFilePath } : {}),
+            ...(electron_1.app.isPackaged
+                ? {
+                    SFS_FRONTEND_DIST_DIR: node_path_1.default.join(process.resourcesPath, 'frontend'),
+                    SFS_UPLOAD_DIR: node_path_1.default.join(this.getRuntimeDataDir(), 'uploads', 'menu'),
+                    BACKUP_DIR: node_path_1.default.join(this.getRuntimeDataDir(), 'backups'),
+                }
+                : {}),
+        };
         this.child = (0, node_child_process_1.spawn)(process.execPath, [distEntry], {
             cwd: serverRoot,
-            env: { ...process.env, NODE_ENV: 'production', ELECTRON_RUN_AS_NODE: '1' },
+            env: childEnv,
             detached: true,
             windowsHide: true,
             stdio: ['ignore', outFd, outFd],
@@ -81,7 +120,6 @@ class LocalServerManager {
         catch {
             // Ignore fd close errors
         }
-        // Wait briefly so renderer immediately sees server healthy on startup
         for (let i = 0; i < 10; i++) {
             await new Promise((r) => setTimeout(r, 250));
             if (await this.isHealthReachable()) {
